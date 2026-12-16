@@ -531,6 +531,19 @@ html,body,#app{background:#050505}
 .hgear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .hgear:active{background:#ff2a2a55}
 </style>
+
+<style>
+.mlist{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding:8px 14px;border:1px solid #ffffff1f;background:#ffffff0a;color:#fff;border-radius:14px;text-align:left}
+.mtx{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.mtt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mrow b{font:700 16px var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow small{color:var(--mute);font:500 12px var(--body)}
+.mrow .msw{width:26px;height:26px;border-radius:50%;border:1px solid #ffffff55;flex:none}
+.mrow svg,.sback svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--mute)}
+.sphead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.sphead h2{margin:0}
+.sback{width:38px;height:38px;border:1px solid #ffffff22;background:#ffffff0a;border-radius:12px;display:flex;align-items:center;justify-content:center;transform:rotate(180deg)}
+</style>
 <script>
 (function(){
 var KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
@@ -761,30 +774,35 @@ function importData(file){
   };
   r.readAsText(file);
 }
-function showSetup(){
-  var teamBlock=function(t){var c=S.colors[t];
-    return'<div class="sec tm'+t+'"><h3>'+(t?"Away":"Home")+' team</h3>'+
-    '<div class="row">Name<input class="in" id="nm_'+t+'" maxlength="18" value="'+esc(S.names[t])+'" aria-label="Team name" style="max-width:55%"></div>'+
-    '<div class="row">Roster and lineup<span style="display:flex;gap:8px"><button class="btn" id="ro_'+t+'">Roster</button><button class="btn" id="sv_'+t+'">Saved teams</button></span></div>'+
-    '<div class="row">Main color<input type="color" id="c1_'+t+'" value="'+c.c1+'" aria-label="Main color"></div>'+
-    '<div class="row">Secondary color<span style="display:flex;gap:8px;align-items:center"><input type="color" id="c2_'+t+'" value="'+(c.c2||c.c1)+'" aria-label="Secondary color"><button class="btn" id="c2x_'+t+'">Match main</button></span></div>'+
-    '<div class="row">Team logo or photo<label class="btn filebtn">Choose image<input type="file" accept="image/*" id="cf_'+t+'"></label></div>'+
-    '<div class="swatches" id="sw_'+t+'"></div></div>'};
-  modal('<h2>Setup</h2><p class="note">Private or incognito windows do not keep any data. Use a normal browser tab to save your information.</p>'+teamBlock(0)+teamBlock(1)+
-    '<div class="sec"><h3>Rules</h3><p class="note">Rally scoring. A set is won by two points. Changes apply from the next point.</p>'+
-    '<div class="row">Sets in match'+seg("sg-b",[1,3,5],S.bestOf)+'</div>'+
-    '<div class="row">Points per set'+seg("sg-t",[15,21,25],S.to)+'</div>'+
-    '<div class="row">Deciding set'+seg("sg-d",[15,25],S.decider)+'</div></div>'+
-    '<div class="sec"><h3>Voice and logging</h3><div class="row">My team<div class="seg" id="sg-m"><button data-v="0" class="'+(S.mine===0?"on":"")+'">'+esc(S.names[0])+'</button><button data-v="1" class="'+(S.mine===1?"on":"")+'">'+esc(S.names[1])+'</button></div></div><p class="note">Used to understand "we", "us" and "opposing team" when you log a play.</p></div>'+
-    '<div class="sec"><h3>Bracket</h3><div class="row">Tournament bracket<button class="btn" id="bk">Set up bracket</button></div></div>'+
-    '<div class="sec"><h3>Backup</h3><p class="note">Everything is stored only on this device. Export a file to keep a copy or move it to another device, then import it there.</p>'+
-    '<div class="row">Save all data<button class="btn" id="ex">Export</button></div>'+
-    '<div class="row">Restore from a file<label class="btn filebtn">Import<input type="file" accept=".json,application/json" id="im"></label></div></div>'+
-    '<div class="actions"><button class="btn" id="rn">New match</button><button class="btn primary" id="rc">Done</button></div>');
-  [["sg-b","bestOf"],["sg-t","to"],["sg-d","decider"]].forEach(function(p){
-    $(p[0]).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S[p[1]]=+b.dataset.v;
-      Array.prototype.forEach.call($(p[0]).children,function(c){c.className=c===b?"on":""});render()})});
-  [0,1].forEach(function(t){
+var CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+function mrow(id,title,sub,sw){return'<button class="mrow" id="'+id+'"><span class="mtx">'+(sw||"")+'<span class="mtt"><b>'+title+'</b><small>'+sub+'</small></span></span>'+CHEV+'</button>'}
+function swatch(t){var c=S.colors[t];return'<i class="msw" style="background:linear-gradient(135deg,'+c.c1+' 50%,'+(c.c2||c.c1)+' 50%)"></i>'}
+function showSetup(pg){
+  if(typeof pg!=="string")pg="main";
+  var back='<div class="spg"><button class="tl sback" id="sbk" aria-label="Back">'+CHEV+'</button>',tm=pg==="t0"?0:pg==="t1"?1:-1;
+  if(pg==="main"){
+    modal('<h2>Setup</h2><p class="note">Private or incognito windows do not keep any data. Use a normal browser tab to save your information.</p>'+
+      '<div class="mlist">'+mrow("m_t0",esc(S.names[0]),"Name, roster, colors",swatch(0))+mrow("m_t1",esc(S.names[1]),"Name, roster, colors",swatch(1))+
+      mrow("m_rl","Match rules","Best of "+S.bestOf+" · to "+S.to+" · decider "+S.decider)+
+      mrow("m_bk","Bracket",S.bracket?"Edit tournament bracket":"Set up a tournament bracket")+
+      mrow("m_bu","Backup and restore","Export or import all data")+'</div>'+
+      '<div class="actions"><button class="btn" id="rn">New match</button><button class="btn primary" id="rc">Done</button></div>');
+    $("m_t0").onclick=function(){showSetup("t0")};$("m_t1").onclick=function(){showSetup("t1")};
+    $("m_rl").onclick=function(){showSetup("rules")};$("m_bu").onclick=function(){showSetup("backup")};
+    $("m_bk").onclick=function(){close();setTab("bracket");bracketSetup()};
+    $("rn").onclick=function(){close();newMatchAsk()};$("rc").onclick=close;return;
+  }
+  if(tm>=0){var t=tm,c=S.colors[t];
+    modal('<div class="sphead"><button class="sback" id="sbk" aria-label="Back">'+CHEV+'</button><h2>'+esc(S.names[t])+'</h2></div>'+
+      '<div class="sec"><div class="row">Name<input class="in" id="nm_'+t+'" maxlength="18" value="'+esc(S.names[t])+'" aria-label="Team name" style="max-width:55%"></div>'+
+      '<div class="row">Players<span style="display:flex;gap:8px"><button class="btn" id="ro_'+t+'">Roster</button><button class="btn" id="sv_'+t+'">Saved teams</button></span></div></div>'+
+      '<div class="sec"><h3>Colors</h3>'+
+      '<div class="row">Main color<input type="color" id="c1_'+t+'" value="'+c.c1+'" aria-label="Main color"></div>'+
+      '<div class="row">Secondary color<span style="display:flex;gap:8px;align-items:center"><input type="color" id="c2_'+t+'" value="'+(c.c2||c.c1)+'" aria-label="Secondary color"><button class="btn" id="c2x_'+t+'">Match main</button></span></div>'+
+      '<div class="row">From a logo or photo<label class="btn filebtn">Choose image<input type="file" accept="image/*" id="cf_'+t+'"></label></div>'+
+      '<div class="swatches" id="sw_'+t+'"></div></div>'+
+      '<div class="actions"><button class="btn primary" id="rc">Done</button></div>');
+    $("sbk").onclick=function(){showSetup()};$("rc").onclick=function(){showSetup()};
     $("nm_"+t).addEventListener("input",function(e){S.names[t]=e.target.value;save();render()});
     $("ro_"+t).onclick=function(){close();rosterDialog(t)};
     $("sv_"+t).onclick=function(){close();teamsTgt=t;teamsDialog(t)};
@@ -802,14 +820,32 @@ function showSetup(){
       });
     });
     $("sw_"+t).addEventListener("click",function(e){var b=e.target.closest("[data-c]");if(!b)return;S.colors[t].c1=b.dataset.c;$("c1_"+t).value=b.dataset.c;render()});
-  });
-  $("sg-m").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.mine=+b.dataset.v;
-    Array.prototype.forEach.call($("sg-m").children,function(c){c.className=c===b?"on":""});save()});
-  $("bk").onclick=function(){close();setTab("bracket");bracketSetup()};
+    return;
+  }
+  if(pg==="rules"){
+    modal('<div class="sphead"><button class="sback" id="sbk" aria-label="Back">'+CHEV+'</button><h2>Match rules</h2></div>'+
+      '<div class="sec"><p class="note">Rally scoring. A set is won by two points. Changes apply from the next point.</p>'+
+      '<div class="row">Sets in match'+seg("sg-b",[1,3,5],S.bestOf)+'</div>'+
+      '<div class="row">Points per set'+seg("sg-t",[15,21,25],S.to)+'</div>'+
+      '<div class="row">Deciding set'+seg("sg-d",[15,25],S.decider)+'</div></div>'+
+      '<div class="sec"><h3>Voice and logging</h3><div class="row">My team<div class="seg" id="sg-m"><button data-v="0" class="'+(S.mine===0?"on":"")+'">'+esc(S.names[0])+'</button><button data-v="1" class="'+(S.mine===1?"on":"")+'">'+esc(S.names[1])+'</button></div></div><p class="note">Used to understand "we", "us" and "opposing team" when you log a play.</p></div>'+
+      '<div class="actions"><button class="btn primary" id="rc">Done</button></div>');
+    $("sbk").onclick=function(){showSetup()};$("rc").onclick=function(){showSetup()};
+    [["sg-b","bestOf"],["sg-t","to"],["sg-d","decider"]].forEach(function(p){
+      $(p[0]).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S[p[1]]=+b.dataset.v;
+        Array.prototype.forEach.call($(p[0]).children,function(c){c.className=c===b?"on":""});render()})});
+    $("sg-m").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.mine=+b.dataset.v;
+      Array.prototype.forEach.call($("sg-m").children,function(c){c.className=c===b?"on":""});save()});
+    return;
+  }
+  modal('<div class="sphead"><button class="sback" id="sbk" aria-label="Back">'+CHEV+'</button><h2>Backup and restore</h2></div>'+
+    '<div class="sec"><p class="note">Everything is stored only on this device. Export a file to keep a copy or move it to another device, then import it there.</p>'+
+    '<div class="row">Save all data<button class="btn" id="ex">Export</button></div>'+
+    '<div class="row">Restore from a file<label class="btn filebtn">Import<input type="file" accept=".json,application/json" id="im"></label></div></div>'+
+    '<div class="actions"><button class="btn primary" id="rc">Done</button></div>');
+  $("sbk").onclick=function(){showSetup()};$("rc").onclick=function(){showSetup()};
   $("ex").onclick=exportData;
   $("im").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];e.target.value="";if(f)importData(f)});
-  $("rn").onclick=function(){close();newMatchAsk()};
-  $("rc").onclick=close;
 }
 function newMatchAsk(){if(S.sets.length||S.score[0]||S.score[1])confirmBox("New match?","This clears the score and all sets. Team names, colors, rosters and starting lineups stay.","New match",reset);else reset()}
 $("subb").onclick=function(){subDialog()};
