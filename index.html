@@ -1158,8 +1158,9 @@ function lineupSheet(t){
     '<div class="lcourt">'+cells+'</div>'+
     '<div class="sec"><h3>Bench · tap a court spot, then a bench player to sub</h3>'+(bh?'<div class="lbench">'+bh+'</div>':'<p class="note">'+(S.roster[t].length?"Everyone is on the court.":"No players yet. Open the rotation view to add your roster.")+'</p>')+'</div>'+
     '<div class="sec"><h3>Add player</h3><div class="rrow"><input class="in" id="ln" inputmode="numeric" maxlength="3" placeholder="#" aria-label="Jersey number"><input class="in" id="lm" maxlength="16" placeholder="Name" aria-label="Player name" autocapitalize="words"><select class="in" id="lr" aria-label="Position">'+roleOptsHTML(S.lastRole)+'</select><button class="btn primary" data-ls="new" aria-label="Add player">+</button></div></div>'+
-    '<div class="actions"><button class="btn" data-ls="auto">Auto '+S.sys[t]+' lineup</button><button class="btn" id="lrot">Rotation view</button></div><div class="actions"><button class="btn primary" id="rdone">Done</button></div>');
+    '<div class="actions"><button class="btn" data-ls="auto">Auto '+S.sys[t]+' lineup</button><button class="btn" id="lrot">Rotation view</button><button class="btn" id="lsl">Sub log</button></div><div class="actions"><button class="btn primary" id="rdone">Done</button></div>');
   $("rdone").onclick=close;$("card").oninput=null;$("card").onchange=null;
+  $("lsl").onclick=subsLog;
   $("lrot").onclick=function(){close();rt=t;setTab("rot")};
   $("card").onclick=function(e){
     var c=e.target.closest("[data-pos]"),b=e.target.closest("[data-pid]"),ls=e.target.closest("[data-ls]");
@@ -1601,6 +1602,19 @@ function logHTML(){
   }
   return h;
 }
+function subsLog(){
+  var subs=S.log.filter(function(e){return e.k==="sub"});
+  var nm=function(t,num){var r=S.roster[t];for(var i=0;i<r.length;i++)if(String(r[i].num)===String(num))return r[i].name?" "+esc(r[i].name):"";return""};
+  var h="";
+  for(var s=S.sets.length+(S.over?0:1)-1;s>=0;s--){
+    var ents=subs.filter(function(e){return e.s===s}),c=[0,0];ents.forEach(function(e){c[e.t]++});
+    h+='<h3 class="lh">Set '+(s+1)+' · '+esc(S.names[0])+' '+c[0]+'/'+SUBMAX+' · '+esc(S.names[1])+' '+c[1]+'/'+SUBMAX+'</h3>'+
+      (ents.slice().reverse().map(function(e){
+        return'<div><b class="a'+e.t+'">'+esc(S.names[e.t])+'</b> · #'+esc(e.inn)+nm(e.t,e.inn)+' in for #'+esc(e.out)+nm(e.t,e.out)+(e.pos?' · '+esc(e.pos):'')+' · at '+e.a+'–'+e.b+'</div>'}).join("")||'<div style="color:var(--mute)">No subs</div>');
+  }
+  modal('<h2>Sub log</h2><div class="logl">'+h+'</div><div class="actions"><button class="btn primary" id="rdone">Done</button></div>');
+  $("rdone").onclick=close;
+}
 function summaryText(){
   var l=[S.names[0]+" vs "+S.names[1]];
   S.sets.forEach(function(s,i){l.push("Set "+(i+1)+": "+s[0]+"–"+s[1])});
@@ -1627,14 +1641,14 @@ function statsHTML(total){
   h+=cell(pa,pb,"pr tt");
   return h+'</div>';
 }
-var SHI={log:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',share:'<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7h14v-7"/></svg>',lu:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 20c0-2.4 1.4-4.4 3.5-4.4 1.6 0 2.5 1 2.5 4.4"/></svg>'};
+var SHI={sub:'<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3"/><path d="M17 17H5l3 3"/></svg>',log:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',share:'<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7h14v-7"/></svg>',lu:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 20c0-2.4 1.4-4.4 3.5-4.4 1.6 0 2.5 1 2.5 4.4"/></svg>'};
 function renderSheet(){
   var v=$("sheetpane"),total=S.sets.length+(S.over?0:1);
   if(shSet===null||shSet>=total)shSet=total-1;
   var tabs="";
   for(var s=0;s<total;s++){var f=setFin(s);tabs+='<button class="stab'+(s===shSet?" on":"")+'" data-set="'+s+'">Set '+(s+1)+'<small>'+f[0]+'–'+f[1]+'</small></button>'}
   v.innerHTML=
-    '<div class="shead">'+tabs+'<button class="ib" id="shlog" aria-label="Play by play">'+SHI.log+'</button><button class="ib" id="shshare" aria-label="Share result">'+SHI.share+'</button></div>'+
+    '<div class="shead">'+tabs+'<button class="ib" id="shlog" aria-label="Play by play">'+SHI.log+'</button><button class="ib" id="shsub" aria-label="Sub log">'+SHI.sub+'</button><button class="ib" id="shshare" aria-label="Share result">'+SHI.share+'</button></div>'+
     '<div class="spts">'+stripHTML(shSet)+'</div>'+
     '<div class="sadd">'+[0,1].map(function(t){return'<div class="sa"><button class="btn primary" data-pt="'+t+'"'+(S.over?" disabled":"")+'>+1 '+esc(S.names[t])+'</button><button class="ib" data-lu="'+t+'" aria-label="Lineup and subs for '+esc(S.names[t])+'">'+SHI.lu+'</button></div>'}).join("")+'</div>'+
     statsHTML(total);
@@ -1644,6 +1658,7 @@ $("sheetpane").addEventListener("click",function(e){
   var b=e.target.closest("[data-pt]");if(b){point(+b.dataset.pt,1);return}
   var st=e.target.closest("[data-set]");if(st){shSet=+st.dataset.set;renderSheet();return}
   var lu=e.target.closest("[data-lu]");if(lu){lsel={pos:null,pid:null};lineupSheet(+lu.dataset.lu);return}
+  if(e.target.closest("#shsub")){subsLog();return}
   if(e.target.closest("#shlog")){modal('<h2>Play by play</h2><div class="logl">'+logHTML()+'</div><div class="actions"><button class="btn primary" id="rdone">Done</button></div>');$("rdone").onclick=close;$("card").onclick=null;return}
   if(e.target.closest("#shshare")){
     var txt=summaryText();
