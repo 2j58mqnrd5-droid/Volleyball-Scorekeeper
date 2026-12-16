@@ -59,3 +59,10 @@ Open `index.html` in a browser. To install it as a desktop app, serve the folder
 - **Strategy**: icon toolbar, six one-tap setup slots (tap to load, tap an empty slot to save, hold to overwrite), Reset with Undo.
 - **Bracket**: swipeable rounds, one-tap winners, progress bar, champion banner and a setup sheet.
 - **Scoresheet**: one screen with set tabs, a compact point strip, +1 buttons with lineup and sub shortcuts, and a stats table by set with totals.
+
+## Storage, backup and sharing
+
+- Data lives in your browser on your device. The app asks the browser to protect it from automatic clearing.
+- Setup, Backup and share: full backup (export or import a file), a "last backed up" reminder, rosters or play-by-play as CSV spreadsheets, and a printable match report (save as PDF from the print dialog).
+- Share match (icon in the Sheet view) makes a link and QR code that opens a read-only snapshot of the scores and stats on another phone. Nothing is uploaded: the match is encoded inside the link.
+- The QR code uses [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT license), included in `index.html`.
