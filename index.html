@@ -98,6 +98,7 @@ button{font:inherit;color:inherit}
         <button class="dk" id="swap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3"/><path d="M17 17H5l3 3"/></svg><span>Swap</span></button>
         <button class="dk talk" id="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micl">Talk</span></button>
         <button class="dk" id="logb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Log</span></button>
+        <button class="dk" id="subb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v10M3 10l4 4 4-4"/><path d="M17 20V10M13 14l4-4 4 4"/></svg><span>Sub</span></button>
       </div>
     </section>
     <section id="v-rot" class="view"></section>
@@ -397,7 +398,7 @@ html,body,#app{background:#050505}
 .qs .qc:active{background:#ffffff22;transform:scale(.97)}
 .serve{border-radius:12px;min-height:38px}
 .foot .btn{min-height:38px;min-width:42px;border-radius:12px}
-#bar{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr;gap:4px;padding:6px 10px 8px;align-items:center}
+#bar{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr 1fr;gap:4px;padding:6px 10px 8px;align-items:center}
 .dk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;border:0;background:transparent;color:var(--mute);font:800 10px var(--body);letter-spacing:.1em;text-transform:uppercase;border-radius:14px;padding:0}
 .dk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dk:active{background:#ffffff14}
@@ -811,6 +812,7 @@ function showSetup(){
   $("rc").onclick=close;
 }
 function newMatchAsk(){if(S.sets.length||S.score[0]||S.score[1])confirmBox("New match?","This clears the score and all sets. Team names, colors, rosters and starting lineups stay.","New match",reset);else reset()}
+$("subb").onclick=function(){subDialog()};
 $("undo").onclick=function(){
   if(!S.hist.length)return;
   var e=S.log[S.log.length-1],what=!e?"the last action":e.k==="p"?"the last point ("+S.names[e.t]+", "+e.a+"–"+e.b+")":e.k==="sub"?"the last sub (#"+e.inn+" for #"+e.out+")":"the last timeout";
@@ -1189,6 +1191,26 @@ function lineupSheet(t){
   };
 }
 var SUBMAX=6;
+var subT=0;
+function subDialog(t){
+  if(t==null)t=S.mine;
+  var L=S.lineup[t],on={};L.forEach(function(id){if(id!=null)on[id]=1});
+  var lab=function(p){return"#"+esc(p.num)+(p.name?" "+esc(p.name):"")+" · "+esc(p.role||"")};
+  var outs=L.map(function(id,i){var p=byId(t,id);return p?'<option value="'+i+'">P'+(i+1)+" · "+lab(p)+'</option>':""}).join("");
+  var ins=S.roster[t].filter(function(p){return!on[p.id]}).map(function(p){return'<option value="'+p.id+'">'+lab(p)+'</option>'}).join("");
+  var u=subsUsed(t);
+  modal('<h2>Substitution</h2>'+
+    '<div class="seg full" id="sbt">'+[0,1].map(function(x){return'<button data-v="'+x+'" class="'+(x===t?"on":"")+'">'+esc(S.names[x])+'</button>'}).join("")+'</div>'+
+    '<p class="note">Subs this set: '+u+'/'+SUBMAX+'</p>'+
+    (!outs||!ins?'<p class="note">'+(!outs?'No players are on the court yet. Set the lineup first.':'No bench players. Add players to the roster first.')+'</p>':
+    '<label class="note">Player out</label><select class="in" id="sbo">'+outs+'</select>'+
+    '<label class="note">Player in</label><select class="in" id="sbi">'+ins+'</select>')+
+    '<div class="actions"><button class="btn" id="sbx">Cancel</button>'+(outs&&ins?'<button class="btn primary" id="sbg">Sub</button>':'<button class="btn primary" id="sbl">Lineup</button>')+'</div>');
+  $("sbt").addEventListener("click",function(e){var b=e.target.closest("button");if(b)subDialog(+b.dataset.v)});
+  $("sbx").onclick=close;
+  if($("sbg"))$("sbg").onclick=function(){var i=+$("sbo").value,pid=+$("sbi").value;close();placePlayer(t,isNaN(pid)?$("sbi").value:pid,-1,i)};
+  if($("sbl"))$("sbl").onclick=function(){lsel={pos:null,pid:null};lineupSheet(t)};
+}
 function subsUsed(t){var c=0,cur=S.sets.length;S.log.forEach(function(e){if(e.k==="sub"&&e.t===t&&e.s===cur)c++});return c}
 function placePlayer(t,pid,from,to){
   var L=S.lineup[t];if(L[to]===pid)return;
