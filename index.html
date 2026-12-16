@@ -603,7 +603,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 (function(){
-var KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
+var APPV="36",KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
 var GAME=["score","sets","won","serve","firstServe","to_used","over","lineup","rot","log"];
 var ROLE={S:"Setter",OH:"Outside",MB:"Middle",OPP:"Opposite",L:"Libero",DS:"DS"};
 var BG="#0d1117";
@@ -844,7 +844,7 @@ function showSetup(pg){
       mrow("m_rl","Match rules","Best of "+S.bestOf+" · to "+S.to+" · decider "+S.decider)+
       mrow("m_bk","Bracket",S.bracket?"Edit tournament bracket":"Set up a tournament bracket")+
       mrow("m_bu","Backup and share",lastBackupText())+'</div>'+
-      '<div class="actions"><button class="btn" id="rn">New match</button><button class="btn primary" id="rc">Done</button></div>');
+      '<p class="note" style="text-align:center;margin:4px 0 0">Version '+APPV+'</p><div class="actions"><button class="btn" id="rn">New match</button><button class="btn primary" id="rc">Done</button></div>');
     $("m_t0").onclick=function(){showSetup("t0")};$("m_t1").onclick=function(){showSetup("t1")};
     $("m_rl").onclick=function(){showSetup("rules")};$("m_bu").onclick=function(){showSetup("backup")};
     $("m_bk").onclick=function(){close();setTab("bracket");bracketSetup()};
@@ -2128,7 +2128,14 @@ $("v-home").addEventListener("click",function(e){if(e.target.closest("[data-setu
 render();
 if(S.over)showOver();
 if(location.hash.indexOf("#m=")===0){try{showShared(dec(location.hash.slice(3)))}catch(e){toast("That link could not be read")}}
-if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){navigator.serviceWorker.register("sw.js").catch(function(){})}
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+  var hadSW=!!navigator.serviceWorker.controller,reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadSW&&!reloaded){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){
+    var chk=function(){try{reg.update()}catch(e){}};
+    document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});setInterval(chk,30*60*1000);
+  }).catch(function(){});
+}
 })();
 </script>
 </body>
