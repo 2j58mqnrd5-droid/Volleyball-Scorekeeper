@@ -618,7 +618,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 (function(){
-var APPV="39",KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
+var APPV="40",KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
 var GAME=["score","sets","won","serve","firstServe","to_used","over","lineup","rot","log"];
 var ROLE={S:"Setter",OH:"Outside",MB:"Middle",OPP:"Opposite",L:"Libero",DS:"DS"};
 var BG="#0d1117";
@@ -953,8 +953,8 @@ $("modal").addEventListener("click",function(e){if(e.target.id==="modal"&&!S.ove
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
 
 /* ---------- play tagging, voice and typed logging ---------- */
-var WHY={kill:"Kill",ace:"Ace",block:"Block",tip:"Tip",dump:"Set over",bump:"Bump over",e_net:"Opp net",e_out:"Opp out",e_srv:"Opp serve error",e_other:"Opp error"};
-var QCH=[["kill","Kill"],["ace","Ace"],["block","Block"],["tip","Tip"],["dump","Set over"],["bump","Bump over"],["|"],["e_net","Net"],["e_out","Out"],["e_srv","Serve"],["e_other","Other"]];
+var WHY={kill:"Kill",ace:"Ace",block:"Block",tip:"Tip",dump:"Set over",bump:"Bump over",e_net:"Opp net",e_out:"Opp out",e_srv:"Opp serve error",e_sn:"Opp serve net",e_so:"Opp serve out",e_other:"Opp error"};
+var QCH=[["kill","Kill"],["ace","Ace"],["block","Block"],["tip","Tip"],["dump","Set over"],["bump","Bump over"],["|"],["e_net","Net"],["e_out","Out"],["e_sn","Serve net"],["e_so","Serve out"],["e_other","Other"]];
 function lastPoint(){for(var i=S.log.length-1;i>=0;i--)if(S.log[i].k==="p")return S.log[i];return null}
 function whyText(e){return(e.why?WHY[e.why]:"Point")+(e.by?" #"+e.by:"")}
 function renderQtag(){
@@ -993,6 +993,8 @@ $("vsw").addEventListener("click",function(e){var b=e.target.closest("[data-sv]"
 
 var NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
 var WRE={
+  e_sn:/ (serve net|serve into the net|serve in the net|served into the net|served it into the net|served the net|service net|net serve|serve hit the net|serve was in the net|serve netted) /,
+  e_so:/ (serve out|serve long|serve wide|served out|served long|served wide|service out|out serve|long serve|wide serve|serve went out|serve was out|serve sailed) /,
   e_net:/ (net|into the net|hit the net|touched the net|net violation) /,
   e_srv:/ (serve error|service error|missed serve|missed the serve|serving error|foot fault|served (it )?(out|long|wide|into the net)) /,
   ace:/ (ace|aces|service ace) /,
@@ -1004,7 +1006,7 @@ var WRE={
   bump:/ (bump|bumped|bumps|bumping|bump over|bumped it over|bumping it over|bumped over|free ball over|pass over|passed over|overpass|overpassed) /,
   tip:/ (tip|tipped|tips|tipping|roll shot|rolled|roll|poke|poked|dink|dinked) /
 };
-var WORDER=["e_net","e_srv","ace","block","e_out","e_other","dump","bump","tip","kill"];
+var WORDER=["e_sn","e_so","e_net","e_srv","ace","block","e_out","e_other","dump","bump","tip","kill"];
 function normTxt(s){return" "+String(s).toLowerCase().replace(/[^a-z0-9#\s']/g," ").replace(/\s+/g," ").trim()+" "}
 function teamIdx(t,txt){
   var nm=S.names[t].toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim(),best=-1;
@@ -1095,7 +1097,7 @@ $("logb").addEventListener("click",function(){openLog("")});
 
 function errPick(t){
   modal('<h2>Opponent error</h2><p>'+esc(S.names[t])+' gets the point. What was the error?</p>'+
-    '<div class="seg full" id="ep" style="flex-wrap:wrap">'+[["e_net","Net"],["e_out","Out"],["e_srv","Serve"],["e_other","Other"]].map(function(x){return'<button data-w="'+x[0]+'" style="min-height:56px;font-size:17px">'+x[1]+'</button>'}).join("")+'</div>'+
+    '<div class="seg full" id="ep" style="flex-wrap:wrap">'+[["e_net","Net"],["e_out","Out"],["e_sn","Serve net"],["e_so","Serve out"],["e_other","Other"]].map(function(x){return'<button data-w="'+x[0]+'" style="min-height:56px;font-size:17px">'+x[1]+'</button>'}).join("")+'</div>'+
     '<input class="in" id="epn" inputmode="numeric" maxlength="3" placeholder="Player number who erred (optional)">'+
     '<div class="actions"><button class="btn" id="epx">Cancel</button></div>');
   $("epx").onclick=close;
@@ -1740,7 +1742,7 @@ function endSd(e,cancel){
 window.addEventListener("pointerup",function(e){endSd(e,false)});
 window.addEventListener("pointercancel",function(e){endSd(e,true)});
 /* ---------- storage, backup and sharing ---------- */
-var WHYS=["kill","ace","block","tip","dump","bump","e_net","e_out","e_srv","e_other"];
+var WHYS=["kill","ace","block","tip","dump","bump","e_net","e_out","e_srv","e_other","e_sn","e_so"];
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 function lastBackupText(){
   if(!S.lastBackup)return"Never backed up";
@@ -1778,7 +1780,7 @@ function exportStats(){
   for(var s=0;s<total;s++){ca.push([{},{}]);head.push("Set "+(s+1)+" "+S.names[0],"Set "+(s+1)+" "+S.names[1])}
   head.push("Total "+S.names[0],"Total "+S.names[1]);var rows=[head];
   S.log.forEach(function(e){if(e.k==="p"&&ca[e.s]){var k=e.why||"";ca[e.s][e.t][k]=(ca[e.s][e.t][k]||0)+1}});
-  STROWS.forEach(function(r){var row=[r[0]],t0=0,t1=0;
+  strows().forEach(function(r){var row=[r[0]],t0=0,t1=0;
     for(var s=0;s<total;s++){var a=ca[s][0][r[1]]||0,b=ca[s][1][r[1]]||0;t0+=a;t1+=b;row.push(a,b)}row.push(t0,t1);rows.push(row)});
   var pr=["Points"],p0=0,p1=0;for(s=0;s<total;s++){var f=setFin(s);p0+=f[0];p1+=f[1];pr.push(f[0],f[1])}pr.push(p0,p1);rows.push(pr);
   saveFile("stats-"+stamp()+".csv","\ufeff"+csv(rows),"text/csv","Stats file saved");
@@ -1809,7 +1811,7 @@ var RPCSS='.rp{font:13px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sa
 '.rp .pr.ev{background:#f6f6f6}.rp .ft{margin-top:22px;padding-top:8px;border-top:2px solid #111;font-size:10px;color:#777;display:flex;justify-content:space-between}'+
 '@page{size:letter;margin:.45in}@media print{.rp{padding:0;max-width:none}.rp .setblk,.rp .pr{break-inside:avoid}}'+
 '@media (max-width:560px){.rp .ssrow{flex-direction:column;align-items:stretch;gap:2px;margin:5px 0}.rp .ssn{width:auto;overflow:visible;text-overflow:clip}.rp .cl{font-size:6.5px;border-radius:2px}.rp{padding:14px}.rp .big{font-size:34px}.rp .tn{font-size:20px}.rp .pl{column-count:1}.rp .two{grid-template-columns:1fr}.rp .ssn{width:40px}}';
-var PLAYL={kill:"K",ace:"A",block:"B",tip:"T",dump:"S",bump:"U",e_net:"E",e_out:"E",e_srv:"E",e_other:"E"};
+var PLAYL={kill:"K",ace:"A",block:"B",tip:"T",dump:"S",bump:"U",e_net:"E",e_out:"E",e_srv:"E",e_other:"E",e_sn:"E",e_so:"E"};
 function rpLight(c){c=String(c||"#888").replace("#","");if(c.length===3)c=c.replace(/(.)/g,"$1$1");var n=parseInt(c,16)||0,r=n>>16&255,g=n>>8&255,b=n&255;return(r*299+g*587+b*114)/1000>170}
 function rpName(t,num){var r=S.roster[t];for(var i=0;i<r.length;i++)if(String(r[i].num)===String(num))return r[i].name||"";return""}
 function reportBody(){
@@ -1844,7 +1846,7 @@ function reportBody(){
   h+='<h2>Sheet</h2><table><tr><th>'+H(S.names[0].slice(0,3))+' \u2013 '+H(S.names[1].slice(0,3))+'</th>';for(s=0;s<total;s++)h+='<th>Set '+(s+1)+'</th>';h+='<th>Total</th></tr>';
   var ca=[];for(s=0;s<total;s++)ca.push([{},{}]);
   S.log.forEach(function(e){if(e.k==="p"&&ca[e.s]){var k=e.why||"";ca[e.s][e.t][k]=(ca[e.s][e.t][k]||0)+1}});
-  STROWS.forEach(function(r){
+  strows().forEach(function(r){
     var tt=[0,0],row='';
     for(var s=0;s<total;s++){var a=ca[s][0][r[1]]||0,b=ca[s][1][r[1]]||0;tt[0]+=a;tt[1]+=b;row+='<td class="'+(a+b?'':'z')+'"><span class="a0" style="color:'+(rpLight(C[0])?'#111':C[0])+'">'+a+'</span> \u2013 <span class="a1" style="color:'+(rpLight(C[1])?'#111':C[1])+'">'+b+'</span></td>'}
     h+='<tr class="'+(tt[0]+tt[1]?'':'z')+'"><td>'+r[0]+'</td>'+row+'<td class="w">'+tt[0]+' \u2013 '+tt[1]+'</td></tr>'});
@@ -1852,7 +1854,7 @@ function reportBody(){
   h+='<tr class="tot"><td>Points</td>';for(s=0;s<total;s++){var f3=setFin(s);h+='<td>'+f3[0]+' – '+f3[1]+'</td>'}h+='<td>'+pt[0]+' – '+pt[1]+'</td></tr></table>';
   h+='<div class="key" style="margin-top:6px">Read as '+H(S.names[0])+' – '+H(S.names[1])+'. Each play is credited to the team that scored the point.</div>';
   /* how points were scored */
-  var GR=[["Kills",["kill"],"#c20000"],["Aces",["ace"],"#ff2a2a"],["Blocks",["block"],"#111"],["Tips and overs",["tip","dump","bump"],"#777"],["Opp. errors",["e_net","e_out","e_srv","e_other"],"#bbb"],["Untagged",[""],"#e2e2e2"]];
+  var GR=[["Kills",["kill"],"#c20000"],["Aces",["ace"],"#ff2a2a"],["Blocks",["block"],"#111"],["Tips and overs",["tip","dump","bump"],"#777"],["Opp. errors",["e_net","e_out","e_srv","e_other","e_sn","e_so"],"#bbb"],["Untagged",[""],"#e2e2e2"]];
   var cnt=[{},{}];S.log.forEach(function(e){if(e.k==="p"){var k=e.why||"";cnt[e.t][k]=(cnt[e.t][k]||0)+1}});
   h+='<h2>How points were scored</h2><div class="bars">'+[0,1].map(function(t){
     var tot=0;GR.forEach(function(g){g[1].forEach(function(k){tot+=cnt[t][k]||0})});
@@ -1927,7 +1929,7 @@ function showShared(d){
   for(var s=0;s<total;s++){var f=s<sets.length?sets[s]:live;h+='<tr><td>'+(s+1)+(s>=sets.length?' (live)':'')+'</td><td>'+f[0]+'</td><td>'+f[1]+'</td></tr>'}
   h+='</table><table class="shr"><tr><th></th>';
   for(s=0;s<total;s++)h+='<th>S'+(s+1)+'</th>';h+='<th>Total</th></tr>';
-  STROWS.forEach(function(r){
+  strows().forEach(function(r){
     var i=WHYS.indexOf(r[1]);if(i<0)return;var tt=[0,0],row='';
     for(var s=0;s<total;s++){var a=num(p[s]&&p[s][0]&&p[s][0][i]),b=num(p[s]&&p[s][1]&&p[s][1][i]);tt[0]+=a;tt[1]+=b;row+='<td>'+a+'–'+b+'</td>'}
     if(tt[0]+tt[1])h+='<tr><td>'+r[0]+'</td>'+row+'<td><b>'+tt[0]+'–'+tt[1]+'</b></td></tr>';
@@ -1939,7 +1941,8 @@ function showShared(d){
 
 /* ---------- scoresheet tab ---------- */
 var shSet=null;
-var STROWS=[["Kills","kill"],["Aces","ace"],["Blocks","block"],["Tips","tip"],["Set overs","dump"],["Bump overs","bump"],["Opp. net","e_net"],["Opp. out","e_out"],["Opp. serve","e_srv"],["Opp. other","e_other"],["Untagged",""]];
+var STROWB=[["Kills","kill"],["Aces","ace"],["Blocks","block"],["Tips","tip"],["Set overs","dump"],["Bump overs","bump"],["Opp. net","e_net"],["Opp. out","e_out"],["Opp. serve net","e_sn"],["Opp. serve out","e_so"],["Opp. other","e_other"],["Untagged",""]];
+function strows(){var has=S.log.some(function(e){return e.k==="p"&&e.why==="e_srv"});if(!has)return STROWB;var r=STROWB.slice();r.splice(10,0,["Opp. serve (other)","e_srv"]);return r}
 function setFin(s){return s<S.sets.length?S.sets[s]:S.score}
 function stripHTML(s){
   var done=s<S.sets.length,fin=setFin(s);
@@ -1987,12 +1990,12 @@ function summaryText(){
 function statsHTML(total){
   var cnt=[];for(var s=0;s<total;s++)cnt.push([{},{}]);
   S.log.forEach(function(e){if(e.k==="p"&&cnt[e.s]){var k=e.why||"";cnt[e.s][e.t][k]=(cnt[e.s][e.t][k]||0)+1}});
-  var cols='84px repeat('+(total+1)+',minmax(0,1fr))',n=STROWS.length+2;
+  var cols='84px repeat('+(total+1)+',minmax(0,1fr))',n=strows().length+2;
   var cell=function(a,b,cls){return'<span class="sc '+(cls||"")+(a+b===0?" z":"")+'"><b class="a0">'+a+'</b>–<b class="a1">'+b+'</b></span>'};
   var h='<div class="sst" style="grid-template-columns:'+cols+';grid-template-rows:repeat('+n+',minmax(0,1fr))"><span class="sh0"><b class="a0">'+esc(S.names[0].slice(0,3).toUpperCase())+'</b>–<b class="a1">'+esc(S.names[1].slice(0,3).toUpperCase())+'</b></span>';
   for(var s=0;s<total;s++)h+='<span class="sh0'+(s===shSet?" on":"")+'">S'+(s+1)+'</span>';
   h+='<span class="sh0 tt">Total</span>';
-  STROWS.forEach(function(r){
+  strows().forEach(function(r){
     h+='<span class="rl2">'+r[0]+'</span>';var ta=0,tb=0;
     for(var s=0;s<total;s++){var a=cnt[s][0][r[1]]||0,b=cnt[s][1][r[1]]||0;ta+=a;tb+=b;h+=cell(a,b,s===shSet?"sel":"")}
     h+=cell(ta,tb,"tt");
