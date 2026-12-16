@@ -886,7 +886,7 @@ function openLog(pre,msg){
   };
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,live=false,heard="";
-function setMic(on){live=on;var m=$("mic");m.className="dk talk"+(on?" live":"");$("micl").textContent=on?"Listening":"Talk"}
+function setMic(on){live=on;var m=$("mic");m.className="dk talk"+(on?" live":"");$("micl").textContent=on?"Tap to stop":"Talk"}
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 var FRAMEMSG="The Claude viewer blocks the microphone for apps shown inside it, whatever your browser settings say. Tap the microphone on your keyboard to dictate here, or open the app from its own web address for the Talk button.";
 var standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));
@@ -894,15 +894,15 @@ var MICHELP="Nothing was heard. On iPhone: Settings > General > Keyboard > turn 
 var micGot=false,micTimer=null;
 function micFail(msg){openLog("",msg);setTimeout(function(){var i=$("lp");if(i)i.focus()},150)}
 function toggleMic(){
-  if(live){clearTimeout(micTimer);try{rec.stop()}catch(e){}return}
+  if(live){clearTimeout(micTimer);var hh=heard;try{rec.stop()}catch(e){}setTimeout(function(){if(live){var h2=heard||hh;setMic(false);heard="";if(h2)handleHeard(h2);try{rec.abort()}catch(e){}}},900);return}
   if(inFrame){micFail(FRAMEMSG);return}
   if(!SR){micFail("Voice needs a browser with speech recognition, such as Safari or Chrome. Type or dictate here instead.");return}
   if(standalone&&/iPhone|iPad/.test(navigator.userAgent)){micFail("Voice does not work from a Home Screen icon on iPhone (an Apple limit). Open the app in Safari for Talk, or tap the keyboard microphone here to dictate.");return}
   try{
     rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;heard="";micGot=false;
-    rec.onaudiostart=function(){$("micl").textContent="Speak…"};
-    rec.onresult=function(e){var s="";for(var i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;if(!s)return;micGot=true;heard=s;$("micl").textContent=s.length>12?"…"+s.slice(-10):s;
-      clearTimeout(micTimer);micTimer=setTimeout(function(){try{rec.stop()}catch(x){}},1600)};
+    rec.onaudiostart=function(){$("micl").textContent="Tap to stop"};
+    rec.onresult=function(e){var s="";for(var i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;if(!s)return;micGot=true;heard=s;
+      clearTimeout(micTimer);micTimer=setTimeout(function(){try{rec.stop()}catch(x){}},2200)};
     rec.onerror=function(e){clearTimeout(micTimer);var h=heard;setMic(false);heard="";
       if(e.error==="not-allowed"||e.error==="service-not-allowed")micFail(inFrame?FRAMEMSG:"The microphone or Dictation is blocked. On iPhone turn on Settings > General > Keyboard > Enable Dictation, and allow the microphone for Safari. You can also dictate here with the keyboard microphone.");
       else if(e.error==="no-speech"||e.error==="audio-capture")micFail(MICHELP);
