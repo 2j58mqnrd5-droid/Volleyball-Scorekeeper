@@ -777,7 +777,7 @@ function showSetup(){
     '<div class="row">Deciding set'+seg("sg-d",[15,25],S.decider)+'</div></div>'+
     '<div class="sec"><h3>Voice and logging</h3><div class="row">My team<div class="seg" id="sg-m"><button data-v="0" class="'+(S.mine===0?"on":"")+'">'+esc(S.names[0])+'</button><button data-v="1" class="'+(S.mine===1?"on":"")+'">'+esc(S.names[1])+'</button></div></div><p class="note">Used to understand "we", "us" and "opposing team" when you log a play.</p></div>'+
     '<div class="sec"><h3>Bracket</h3><div class="row">Tournament bracket<button class="btn" id="bk">Set up bracket</button></div></div>'+
-    '<div class="sec"><h3>Backup</h3><p class="note">Everything is stored only on this device. Export a file to keep a copy or move it to another device, then import it there.</p>'+
+    '<div class="sec"><h3>Backup</h3><p class="note">Everything is stored only on this device, and a private or incognito window keeps nothing. Export a file to keep a copy or move it to another device, then import it there.</p>'+
     '<div class="row">Save all data<button class="btn" id="ex">Export</button></div>'+
     '<div class="row">Restore from a file<label class="btn filebtn">Import<input type="file" accept=".json,application/json" id="im"></label></div></div>'+
     '<div class="actions"><button class="btn" id="rn">New match</button><button class="btn primary" id="rc">Done</button></div>');
@@ -1919,8 +1919,20 @@ function renderHome(){
    '<div class="hmq" aria-hidden="true"><div>'+mq+mq+mq+mq+'</div></div>';
 }
 $("v-home").addEventListener("click",function(e){if(e.target.closest("[data-setup]")){showSetup();return}var b=e.target.closest("[data-go]");if(b)setTab(b.dataset.go)});
+function privateWarn(){
+  if(sessionStorage&&sessionStorage.getItem("vb-pw"))return;
+  modal('<h2>Private browsing</h2><p>This looks like a private or incognito window. Nothing you enter here will be kept: scores, rosters and setups disappear when you close it. Open the app in a normal tab to keep your data, and use Export in Setup to save a backup.</p><div class="actions"><button class="btn primary" id="pwok">Got it</button></div>');
+  $("pwok").onclick=function(){try{sessionStorage.setItem("vb-pw","1")}catch(e){}close()};
+}
+function checkPrivate(){
+  var done=false,fire=function(){if(!done){done=true;try{privateWarn()}catch(e){}}};
+  try{localStorage.setItem("vb-t","1");localStorage.removeItem("vb-t")}catch(e){fire();return}
+  try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(r){if(r&&r.quota&&r.quota<125*1024*1024)fire()}).catch(function(){})}catch(e){}
+  try{var q=indexedDB.open("vb-pt");q.onerror=fire;q.onsuccess=function(){try{q.result.close();indexedDB.deleteDatabase("vb-pt")}catch(e){}}}catch(e){fire()}
+}
 render();
 if(S.over)showOver();
+if(!S.over)setTimeout(checkPrivate,400);
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){navigator.serviceWorker.register("sw.js").catch(function(){})}
 })();
 </script>
