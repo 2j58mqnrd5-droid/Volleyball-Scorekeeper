@@ -618,7 +618,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 (function(){
-var APPV="38",KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
+var APPV="39",KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
 var GAME=["score","sets","won","serve","firstServe","to_used","over","lineup","rot","log"];
 var ROLE={S:"Setter",OH:"Outside",MB:"Middle",OPP:"Opposite",L:"Libero",DS:"DS"};
 var BG="#0d1117";
@@ -1774,13 +1774,14 @@ function exportLog(){
   saveFile("play-by-play-"+stamp()+".csv","﻿"+csv(rows),"text/csv","Play-by-play file saved");
 }
 function exportStats(){
-  var total=S.sets.length+(S.over?0:1),st=setCounts(),head=["Stat"];
-  for(var s=0;s<total;s++)head.push("Set "+(s+1)+" "+S.names[0],"Set "+(s+1)+" "+S.names[1]);
+  var total=S.sets.length+(S.over?0:1),ca=[],head=["Stat"];
+  for(var s=0;s<total;s++){ca.push([{},{}]);head.push("Set "+(s+1)+" "+S.names[0],"Set "+(s+1)+" "+S.names[1])}
   head.push("Total "+S.names[0],"Total "+S.names[1]);var rows=[head];
-  STROWS.forEach(function(r){var i=WHYS.indexOf(r[1]);if(i<0)return;var row=[r[0]],t0=0,t1=0;
-    for(var s=0;s<total;s++){var a=st[s][0][i],b=st[s][1][i];t0+=a;t1+=b;row.push(a,b)}row.push(t0,t1);rows.push(row)});
+  S.log.forEach(function(e){if(e.k==="p"&&ca[e.s]){var k=e.why||"";ca[e.s][e.t][k]=(ca[e.s][e.t][k]||0)+1}});
+  STROWS.forEach(function(r){var row=[r[0]],t0=0,t1=0;
+    for(var s=0;s<total;s++){var a=ca[s][0][r[1]]||0,b=ca[s][1][r[1]]||0;t0+=a;t1+=b;row.push(a,b)}row.push(t0,t1);rows.push(row)});
   var pr=["Points"],p0=0,p1=0;for(s=0;s<total;s++){var f=setFin(s);p0+=f[0];p1+=f[1];pr.push(f[0],f[1])}pr.push(p0,p1);rows.push(pr);
-  saveFile("stats-"+stamp()+".csv","﻿"+csv(rows),"text/csv","Stats file saved");
+  saveFile("stats-"+stamp()+".csv","\ufeff"+csv(rows),"text/csv","Stats file saved");
 }
 function setCounts(){
   var total=S.sets.length+(S.over?0:1),st=[];
@@ -1795,7 +1796,7 @@ var RPCSS='.rp{font:13px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sa
 '.rp .tn{font:900 28px/1.05 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.01em;text-transform:uppercase;display:flex;align-items:center;gap:8px}.rp .chip{display:inline-block;width:14px;height:14px;min-width:14px;max-height:14px;line-height:0;font-size:0;border-radius:50%;border:2px solid #fff;flex:none;vertical-align:-2px}.rp .chip.dk{border-color:#888}'+
 '.rp .big{font:900 44px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.02em;margin:0 6px}.rp .sub{color:#ccc;font-size:12px;position:relative}.rp .win{color:#ffd24a;font-weight:800}'+
 '.rp table{width:100%;border-collapse:collapse}.rp th{font:800 10px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#666;padding:6px 8px;text-align:center;border-bottom:2px solid #111}.rp td{padding:6px 8px;text-align:center;border-bottom:1px solid #ddd}.rp td:first-child,.rp th:first-child{text-align:left}'+
-'.rp tr.tot td{font-weight:800;border-bottom:2px solid #111;background:#f4f4f4}.rp .w{font-weight:900}.rp .z{color:#bbb}'+
+'.rp tr.tot td{font-weight:800;border-bottom:2px solid #111;background:#f4f4f4}.rp .w{font-weight:900}.rp .z{color:#bbb}.rp tr.z td{color:#bbb}.rp tr.z td span{color:#bbb!important}'+
 '.rp .setblk{margin:0 0 14px;break-inside:avoid;border:1px solid #ddd;border-radius:12px;padding:10px 12px}.rp .sbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.rp .sbh b{font:900 15px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}.rp .sbh span{font-weight:800}'+
 '.rp .ssrow{display:flex;align-items:center;gap:6px;margin:2px 0}.rp .ssn{width:54px;flex:none;font:800 10px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
 '.rp .ssc{flex:1;display:grid;gap:2px}.rp .cl{aspect-ratio:1;border:1px solid #cfcfcf;border-radius:3px;font:800 8px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;color:#bbb;min-width:0;overflow:hidden}.rp .cl.f{border-color:#111;color:#fff}'+
@@ -1840,11 +1841,13 @@ function reportBody(){
   }
   h+='<div class="key" style="margin:-4px 0 0">Box letters: <span>K kill</span><span>A ace</span><span>B block</span><span>T tip</span><span>S set over</span><span>U bump over</span><span>E opponent error</span></div>';
   /* stats */
-  h+='<h2>Stats</h2><table><tr><th></th>';for(s=0;s<total;s++)h+='<th>Set '+(s+1)+'</th>';h+='<th>Total</th></tr>';
+  h+='<h2>Sheet</h2><table><tr><th>'+H(S.names[0].slice(0,3))+' \u2013 '+H(S.names[1].slice(0,3))+'</th>';for(s=0;s<total;s++)h+='<th>Set '+(s+1)+'</th>';h+='<th>Total</th></tr>';
+  var ca=[];for(s=0;s<total;s++)ca.push([{},{}]);
+  S.log.forEach(function(e){if(e.k==="p"&&ca[e.s]){var k=e.why||"";ca[e.s][e.t][k]=(ca[e.s][e.t][k]||0)+1}});
   STROWS.forEach(function(r){
-    var i=WHYS.indexOf(r[1]);if(i<0)return;var tt=[0,0],row='';
-    for(var s=0;s<total;s++){var a=st[s][0][i],b=st[s][1][i];tt[0]+=a;tt[1]+=b;row+='<td class="'+(a+b?'':'z')+'">'+a+' – '+b+'</td>'}
-    if(tt[0]+tt[1])h+='<tr><td>'+r[0]+'</td>'+row+'<td class="w">'+tt[0]+' – '+tt[1]+'</td></tr>'});
+    var tt=[0,0],row='';
+    for(var s=0;s<total;s++){var a=ca[s][0][r[1]]||0,b=ca[s][1][r[1]]||0;tt[0]+=a;tt[1]+=b;row+='<td class="'+(a+b?'':'z')+'"><span class="a0" style="color:'+(rpLight(C[0])?'#111':C[0])+'">'+a+'</span> \u2013 <span class="a1" style="color:'+(rpLight(C[1])?'#111':C[1])+'">'+b+'</span></td>'}
+    h+='<tr class="'+(tt[0]+tt[1]?'':'z')+'"><td>'+r[0]+'</td>'+row+'<td class="w">'+tt[0]+' \u2013 '+tt[1]+'</td></tr>'});
   var pt=[0,0];for(s=0;s<total;s++){var f2=setFin(s);pt[0]+=f2[0];pt[1]+=f2[1]}
   h+='<tr class="tot"><td>Points</td>';for(s=0;s<total;s++){var f3=setFin(s);h+='<td>'+f3[0]+' – '+f3[1]+'</td>'}h+='<td>'+pt[0]+' – '+pt[1]+'</td></tr></table>';
   h+='<div class="key" style="margin-top:6px">Read as '+H(S.names[0])+' – '+H(S.names[1])+'. Each play is credited to the team that scored the point.</div>';
