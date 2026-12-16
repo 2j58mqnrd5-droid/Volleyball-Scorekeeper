@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Score">
-<meta name="theme-color" content="#050505">
+<meta name="theme-color" content="#0d1117">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
 /* Layout: five tabs. Score = two stacked team panels; other tabs are scrolling boards. */
@@ -98,7 +98,6 @@ button{font:inherit;color:inherit}
         <button class="dk" id="swap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3"/><path d="M17 17H5l3 3"/></svg><span>Swap</span></button>
         <button class="dk talk" id="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micl">Talk</span></button>
         <button class="dk" id="logb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Log</span></button>
-        <button class="dk" id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Setup</span></button>
       </div>
     </section>
     <section id="v-rot" class="view"></section>
@@ -398,7 +397,7 @@ html,body,#app{background:#050505}
 .qs .qc:active{background:#ffffff22;transform:scale(.97)}
 .serve{border-radius:12px;min-height:38px}
 .foot .btn{min-height:38px;min-width:42px;border-radius:12px}
-#bar{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr 1fr;gap:4px;padding:6px 10px 8px;align-items:center}
+#bar{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr;gap:4px;padding:6px 10px 8px;align-items:center}
 .dk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;border:0;background:transparent;color:var(--mute);font:800 10px var(--body);letter-spacing:.1em;text-transform:uppercase;border-radius:14px;padding:0}
 .dk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dk:active{background:#ffffff14}
@@ -524,6 +523,13 @@ html,body,#app{background:#050505}
 #v-score.sheet #sets{display:none}
 </style>
 <div id="modal" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
+
+<style>
+.hbar .hr{display:flex;align-items:center;gap:10px}
+.hgear{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #ffffff33;background:#00000066;color:#fff;border-radius:12px;font:800 11px var(--body);letter-spacing:.14em;text-transform:uppercase}
+.hgear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.hgear:active{background:#ff2a2a55}
+</style>
 <script>
 (function(){
 var KEY="vb-scorekeeper-v1",PKEY="vb-photo-v1";
@@ -730,9 +736,35 @@ function showOver(){
   if($("mr"))$("mr").onclick=function(){close();recordLinked(t);};
 }
 function seg(id,opts,cur){return'<div class="seg" id="'+id+'">'+opts.map(function(o){return'<button data-v="'+o+'" class="'+(o===cur?"on":"")+'">'+o+'</button>'}).join("")+'</div>'}
+function exportData(){
+  var d={app:"vb-scorekeeper",v:1,saved:new Date().toISOString(),state:S,photo:photo||null};
+  var txt=JSON.stringify(d),nm="volleyball-scorekeeper-"+new Date().toISOString().slice(0,10)+".json",f=null;
+  try{f=new File([txt],nm,{type:"application/json"})}catch(e){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:nm}).catch(function(){});return}
+  try{var u=URL.createObjectURL(new Blob([txt],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=nm;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1500);toast("Backup file saved")}catch(e){toast("Could not export here")}
+}
+function importData(file){
+  var r=new FileReader();
+  r.onerror=function(){toast("Could not read that file")};
+  r.onload=function(){
+    var d;try{d=JSON.parse(r.result)}catch(e){toast("That is not a backup file");return}
+    var st=d&&d.state?d.state:d;
+    if(!st||!Array.isArray(st.score)||!Array.isArray(st.names)||!Array.isArray(st.roster)){toast("That file is not a Volleyball Scorekeeper backup");return}
+    confirmBox("Replace everything?","This replaces the current match, rosters, saved teams, setups and bracket on this device with the backup.","Import",function(){
+      S=Object.assign(defaults(),st);
+      [0,1].forEach(function(t){S.strat[t]=Object.assign(stratDef(),S.strat[t]||{})});
+      photo=(d&&d.photo)||null;try{if(photo)localStorage.setItem(PKEY,photo);else localStorage.removeItem(PKEY)}catch(e){}
+      save();setTab(tab);toast("Backup imported");
+    });
+  };
+  r.readAsText(file);
+}
 function showSetup(){
   var teamBlock=function(t){var c=S.colors[t];
-    return'<div class="sec tm'+t+'"><h3>'+esc(S.names[t])+' colors</h3>'+
+    return'<div class="sec tm'+t+'"><h3>'+(t?"Away":"Home")+' team</h3>'+
+    '<div class="row">Name<input class="in" id="nm_'+t+'" maxlength="18" value="'+esc(S.names[t])+'" aria-label="Team name" style="max-width:55%"></div>'+
+    '<div class="row">Roster and lineup<span style="display:flex;gap:8px"><button class="btn" id="ro_'+t+'">Roster</button><button class="btn" id="sv_'+t+'">Saved teams</button></span></div>'+
     '<div class="row">Main color<input type="color" id="c1_'+t+'" value="'+c.c1+'" aria-label="Main color"></div>'+
     '<div class="row">Secondary color<span style="display:flex;gap:8px;align-items:center"><input type="color" id="c2_'+t+'" value="'+(c.c2||c.c1)+'" aria-label="Secondary color"><button class="btn" id="c2x_'+t+'">Match main</button></span></div>'+
     '<div class="row">Team logo or photo<label class="btn filebtn">Choose image<input type="file" accept="image/*" id="cf_'+t+'"></label></div>'+
@@ -743,11 +775,18 @@ function showSetup(){
     '<div class="row">Points per set'+seg("sg-t",[15,21,25],S.to)+'</div>'+
     '<div class="row">Deciding set'+seg("sg-d",[15,25],S.decider)+'</div></div>'+
     '<div class="sec"><h3>Voice and logging</h3><div class="row">My team<div class="seg" id="sg-m"><button data-v="0" class="'+(S.mine===0?"on":"")+'">'+esc(S.names[0])+'</button><button data-v="1" class="'+(S.mine===1?"on":"")+'">'+esc(S.names[1])+'</button></div></div><p class="note">Used to understand "we", "us" and "opposing team" when you log a play.</p></div>'+
+    '<div class="sec"><h3>Bracket</h3><div class="row">Tournament bracket<button class="btn" id="bk">Set up bracket</button></div></div>'+
+    '<div class="sec"><h3>Backup</h3><p class="note">Everything is stored only on this device. Export a file to keep a copy or move it to another device, then import it there.</p>'+
+    '<div class="row">Save all data<button class="btn" id="ex">Export</button></div>'+
+    '<div class="row">Restore from a file<label class="btn filebtn">Import<input type="file" accept=".json,application/json" id="im"></label></div></div>'+
     '<div class="actions"><button class="btn" id="rn">New match</button><button class="btn primary" id="rc">Done</button></div>');
   [["sg-b","bestOf"],["sg-t","to"],["sg-d","decider"]].forEach(function(p){
     $(p[0]).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S[p[1]]=+b.dataset.v;
       Array.prototype.forEach.call($(p[0]).children,function(c){c.className=c===b?"on":""});render()})});
   [0,1].forEach(function(t){
+    $("nm_"+t).addEventListener("input",function(e){S.names[t]=e.target.value;save();render()});
+    $("ro_"+t).onclick=function(){close();rosterDialog(t)};
+    $("sv_"+t).onclick=function(){close();teamsTgt=t;teamsDialog(t)};
     $("c1_"+t).addEventListener("input",function(e){S.colors[t].c1=e.target.value;render()});
     $("c2_"+t).addEventListener("input",function(e){S.colors[t].c2=e.target.value;render()});
     $("c2x_"+t).onclick=function(){S.colors[t].c2=null;$("c2_"+t).value=S.colors[t].c1;render()};
@@ -765,13 +804,15 @@ function showSetup(){
   });
   $("sg-m").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.mine=+b.dataset.v;
     Array.prototype.forEach.call($("sg-m").children,function(c){c.className=c===b?"on":""});save()});
+  $("bk").onclick=function(){close();setTab("bracket");bracketSetup()};
+  $("ex").onclick=exportData;
+  $("im").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];e.target.value="";if(f)importData(f)});
   $("rn").onclick=function(){close();newMatchAsk()};
   $("rc").onclick=close;
 }
 function newMatchAsk(){if(S.sets.length||S.score[0]||S.score[1])confirmBox("New match?","This clears the score and all sets. Team names, colors, rosters and starting lineups stay.","New match",reset);else reset()}
 $("undo").onclick=undo;
 $("swap").onclick=function(){S.flip=!S.flip;render()};
-$("settings").onclick=showSetup;
 $("modal").addEventListener("click",function(e){if(e.target.id==="modal"&&!S.over)close()});
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
 
@@ -1830,14 +1871,14 @@ function renderHome(){
    '<svg class="ball2" viewBox="-100 -100 200 200" aria-hidden="true"><defs><radialGradient id="rb" cx=".32" cy=".28" r=".95"><stop offset="0" stop-color="#ff7a6a"/><stop offset=".45" stop-color="#e10600"/><stop offset="1" stop-color="#3a0000"/></radialGradient></defs>'+
    '<g class="spin"><circle r="96" fill="url(#rb)"/><g fill="none" stroke="#050505" stroke-width="5" stroke-linecap="round"><path d="M-94 -24Q0 -72 94 -24"/><path d="M-94 28Q0 76 94 28"/><path d="M-28 -92Q-68 0 -28 92"/><path d="M28 -92Q68 0 28 92"/></g></g>'+
    '<ellipse cx="-34" cy="-46" rx="30" ry="14" fill="#fff" opacity=".22" transform="rotate(-32 -34 -46)"/></svg>'+
-   '<div class="hbar"><span class="logo"><i></i>VB SCORE</span>'+(live?'<span class="livebadge">'+(S.over?"FINAL":"LIVE · SET "+n)+'</span>':'')+'</div>'+
+   '<div class="hbar"><span class="logo"><i></i>VB SCORE</span><span class="hr">'+(live?'<span class="livebadge">'+(S.over?"FINAL":"LIVE · SET "+n)+'</span>':'')+'<button class="hgear" data-setup="1" aria-label="Setup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Setup</button></span></div>'+
    '<h1><span>OWN</span><span class="ol">THE</span><span class="rd">RALLY</span></h1>'+
    '<p class="hp2">Score it.<br>Rotate it.<br><b>Run it.</b></p></div>'+
    '<div class="hbot">'+(live?'<div class="hlive2"><em>'+(S.over?"FINAL":"IN PROGRESS")+'</em><span>'+esc(S.names[0])+' <i>'+S.score[0]+'</i> – <i>'+S.score[1]+'</i> '+esc(S.names[1])+'</span></div>':'')+
    '<button class="hbig" data-go="score"><span>'+(live&&!S.over?"Resume match":"Start scoring")+'</span><span>→</span></button></div>'+
    '<div class="hmq" aria-hidden="true"><div>'+mq+mq+mq+mq+'</div></div>';
 }
-$("v-home").addEventListener("click",function(e){var b=e.target.closest("[data-go]");if(b)setTab(b.dataset.go)});
+$("v-home").addEventListener("click",function(e){if(e.target.closest("[data-setup]")){showSetup();return}var b=e.target.closest("[data-go]");if(b)setTab(b.dataset.go)});
 render();
 if(S.over)showOver();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){navigator.serviceWorker.register("sw.js").catch(function(){})}
