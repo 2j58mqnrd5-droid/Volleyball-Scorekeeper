@@ -811,7 +811,10 @@ function showSetup(){
   $("rc").onclick=close;
 }
 function newMatchAsk(){if(S.sets.length||S.score[0]||S.score[1])confirmBox("New match?","This clears the score and all sets. Team names, colors, rosters and starting lineups stay.","New match",reset);else reset()}
-$("undo").onclick=undo;
+$("undo").onclick=function(){
+  if(!S.hist.length)return;
+  var e=S.log[S.log.length-1],what=!e?"the last action":e.k==="p"?"the last point ("+S.names[e.t]+", "+e.a+"–"+e.b+")":e.k==="sub"?"the last sub (#"+e.inn+" for #"+e.out+")":"the last timeout";
+  confirmBox("Undo?","This takes back "+what+".","Undo",undo)};
 $("swap").onclick=function(){S.flip=!S.flip;render()};
 $("modal").addEventListener("click",function(e){if(e.target.id==="modal"&&!S.over)close()});
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
